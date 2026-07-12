@@ -5,7 +5,6 @@ Polls public health JSON every 5 minutes.
 import React, { useCallback, useEffect, useState } from 'react';
 import { Button, Card, Col, Row, Spin, Typography } from '@douyinfe/semi-ui';
 import { IconRefresh } from '@douyinfe/semi-icons';
-import { useTranslation } from 'react-i18next';
 
 const { Text, Title } = Typography;
 
@@ -16,22 +15,20 @@ function formatTime(ts) {
   if (!ts) return '-';
   try {
     return new Date(ts).toLocaleString();
-  } catch {
+  } catch (e) {
     return '-';
   }
 }
 
-function StatCard({ label, value, tone }) {
-  const toneClass =
-    tone === 'green'
-      ? 'text-green-500'
-      : tone === 'yellow'
-        ? 'text-yellow-500'
-        : tone === 'red'
-          ? 'text-red-500'
-          : tone === 'blue'
-            ? 'text-blue-500'
-            : 'text-semi-color-text-0';
+function StatCard(props) {
+  const label = props.label;
+  const value = props.value;
+  const tone = props.tone;
+  let toneClass = 'text-semi-color-text-0';
+  if (tone === 'green') toneClass = 'text-green-500';
+  else if (tone === 'yellow') toneClass = 'text-yellow-500';
+  else if (tone === 'red') toneClass = 'text-red-500';
+  else if (tone === 'blue') toneClass = 'text-blue-500';
 
   return (
     <Card
@@ -46,11 +43,10 @@ function StatCard({ label, value, tone }) {
   );
 }
 
-export default function Chat2ApiQuotaPanel({
-  healthUrl = DEFAULT_HEALTH_URL,
-  refreshMs = REFRESH_MS,
-}) {
-  const { t } = useTranslation();
+export default function Chat2ApiQuotaPanel(props) {
+  const healthUrl = (props && props.healthUrl) || DEFAULT_HEALTH_URL;
+  const refreshMs = (props && props.refreshMs) || REFRESH_MS;
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [data, setData] = useState(null);
@@ -65,13 +61,13 @@ export default function Chat2ApiQuotaPanel({
         cache: 'no-store',
       });
       if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
+        throw new Error('HTTP ' + res.status);
       }
       const json = await res.json();
       setData(json);
       setUpdatedAt(Date.now());
     } catch (e) {
-      setError(e?.message || String(e));
+      setError((e && e.message) || String(e));
     } finally {
       setLoading(false);
     }
@@ -83,8 +79,8 @@ export default function Chat2ApiQuotaPanel({
     return () => clearInterval(timer);
   }, [load, refreshMs]);
 
-  const accounts = data?.accounts || {};
-  const healthy = data?.healthy === true || data?.status === 'ok';
+  const accounts = (data && data.accounts) || {};
+  const healthy = !!(data && (data.healthy === true || data.status === 'ok'));
   const byType = accounts.by_type || {};
 
   return (
@@ -97,21 +93,23 @@ export default function Chat2ApiQuotaPanel({
             <div className='flex items-center gap-3 min-w-0'>
               <span
                 className={`inline-block w-2.5 h-2.5 rounded-full ${
-                  healthy ? 'bg-green-500 shadow-[0_0_8px_#22c55e88]' : 'bg-red-500'
+                  healthy
+                    ? 'bg-green-500 shadow-[0_0_8px_#22c55e88]'
+                    : 'bg-red-500'
                 }`}
               />
               <div className='min-w-0'>
                 <Title heading={5} className='!mb-0'>
-                  {t('生图号池实时额度')}
+                  ChatGPT2API Pool
                 </Title>
                 <Text type='tertiary' size='small'>
-                  ChatGPT2API · {t('每 5 分钟自动刷新')}
+                  Auto refresh every 5 minutes
                 </Text>
               </div>
             </div>
             <div className='flex items-center gap-2'>
               <Text type='tertiary' size='small'>
-                {t('更新于')} {formatTime(updatedAt)}
+                Updated {formatTime(updatedAt)}
               </Text>
               <Button
                 icon={<IconRefresh />}
@@ -120,7 +118,7 @@ export default function Chat2ApiQuotaPanel({
                 loading={loading}
                 onClick={load}
               >
-                {t('刷新')}
+                Refresh
               </Button>
             </div>
           </div>
@@ -132,9 +130,11 @@ export default function Chat2ApiQuotaPanel({
           </div>
         ) : error && !data ? (
           <div className='py-8 text-center'>
-            <Text type='danger'>{t('读取号池失败')}: {error}</Text>
+            <Text type='danger'>
+              Load failed: {error}
+            </Text>
             <div className='mt-3'>
-              <Button onClick={load}>{t('重试')}</Button>
+              <Button onClick={load}>Retry</Button>
             </div>
           </div>
         ) : (
@@ -142,59 +142,61 @@ export default function Chat2ApiQuotaPanel({
             {error ? (
               <div className='mb-3'>
                 <Text type='warning' size='small'>
-                  {t('最近一次刷新失败')}: {error}
+                  Last refresh failed: {error}
                 </Text>
               </div>
             ) : null}
             <Row gutter={[12, 12]}>
               <Col xs={12} sm={8} md={6}>
                 <StatCard
-                  label={t('号池状态')}
-                  value={healthy ? t('正常') : t('异常')}
+                  label='Status'
+                  value={healthy ? 'OK' : 'Down'}
                   tone={healthy ? 'green' : 'red'}
                 />
               </Col>
               <Col xs={12} sm={8} md={6}>
                 <StatCard
-                  label={t('可用账号')}
-                  value={accounts.active ?? '-'}
+                  label='Active accounts'
+                  value={accounts.active != null ? accounts.active : '-'}
                   tone='blue'
                 />
               </Col>
               <Col xs={12} sm={8} md={6}>
                 <StatCard
-                  label={t('剩余额度')}
-                  value={accounts.total_quota ?? '-'}
+                  label='Remaining quota'
+                  value={
+                    accounts.total_quota != null ? accounts.total_quota : '-'
+                  }
                   tone='green'
                 />
               </Col>
               <Col xs={12} sm={8} md={6}>
                 <StatCard
-                  label={t('无限额账号')}
-                  value={accounts.unlimited_quota_count ?? 0}
+                  label='Unlimited'
+                  value={accounts.unlimited_quota_count || 0}
                 />
               </Col>
               <Col xs={12} sm={8} md={6}>
                 <StatCard
-                  label={t('限流')}
-                  value={accounts.limited ?? 0}
+                  label='Limited'
+                  value={accounts.limited || 0}
                   tone={(accounts.limited || 0) > 0 ? 'yellow' : undefined}
                 />
               </Col>
               <Col xs={12} sm={8} md={6}>
                 <StatCard
-                  label={t('异常')}
-                  value={accounts.abnormal ?? 0}
+                  label='Abnormal'
+                  value={accounts.abnormal || 0}
                   tone={(accounts.abnormal || 0) > 0 ? 'red' : undefined}
                 />
               </Col>
               <Col xs={12} sm={8} md={6}>
-                <StatCard label={t('禁用')} value={accounts.disabled ?? 0} />
+                <StatCard label='Disabled' value={accounts.disabled || 0} />
               </Col>
               <Col xs={12} sm={8} md={6}>
                 <StatCard
-                  label={t('成功/失败')}
-                  value={`${accounts.total_success ?? 0}/${accounts.total_fail ?? 0}`}
+                  label='Success / Fail'
+                  value={`${accounts.total_success || 0}/${accounts.total_fail || 0}`}
                 />
               </Col>
             </Row>
@@ -202,25 +204,33 @@ export default function Chat2ApiQuotaPanel({
             {Object.keys(byType).length > 0 ? (
               <div className='mt-4'>
                 <Text type='tertiary' size='small' className='mb-2 block'>
-                  {t('账号类型分布')}
+                  Account types
                 </Text>
                 <div className='flex flex-wrap gap-2'>
-                  {Object.entries(byType).map(([type, count]) => (
-                    <span
-                      key={type}
-                      className='px-3 py-1 rounded-full text-sm border border-semi-color-border bg-semi-color-fill-0'
-                    >
-                      {type}: <b>{count}</b>
-                    </span>
-                  ))}
+                  {Object.entries(byType).map(function (entry) {
+                    const type = entry[0];
+                    const count = entry[1];
+                    return (
+                      <span
+                        key={type}
+                        className='px-3 py-1 rounded-full text-sm border border-semi-color-border bg-semi-color-fill-0'
+                      >
+                        {type}: <b>{count}</b>
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
             ) : null}
 
             <div className='mt-4 flex flex-wrap items-center justify-between gap-2'>
               <Text type='tertiary' size='small'>
-                {t('当前账号')} {accounts.total ?? '-'} · {t('累计入库')}{' '}
-                {accounts.cumulative_total ?? '-'} · v{data?.version || '-'}
+                Current {accounts.total != null ? accounts.total : '-'} · Total
+                in pool{' '}
+                {accounts.cumulative_total != null
+                  ? accounts.cumulative_total
+                  : '-'}{' '}
+                · v{(data && data.version) || '-'}
               </Text>
               <Text type='tertiary' size='small' className='font-mono'>
                 /health?format=json

@@ -3,7 +3,6 @@ ChatGPT2API pool quota live panel for the home page.
 Polls public health JSON every 5 minutes.
 */
 import { useCallback, useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
 import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -41,15 +40,12 @@ function formatTime(ts: number) {
   }
 }
 
-function StatCard({
-  label,
-  value,
-  tone,
-}: {
+function StatCard(props: {
   label: string
   value: string | number
   tone?: 'green' | 'yellow' | 'red' | 'blue'
 }) {
+  const { label, value, tone } = props
   return (
     <div className='rounded-2xl border border-border/60 bg-card/60 p-4 shadow-sm'>
       <div className='text-muted-foreground mb-2 text-xs'>{label}</div>
@@ -68,16 +64,15 @@ function StatCard({
   )
 }
 
-export function Chat2ApiQuotaPanel({
-  healthUrl = DEFAULT_HEALTH_URL,
-  refreshMs = REFRESH_MS,
-  className,
-}: {
+export function Chat2ApiQuotaPanel(props: {
   healthUrl?: string
   refreshMs?: number
   className?: string
 }) {
-  const { t } = useTranslation()
+  const healthUrl = props.healthUrl || DEFAULT_HEALTH_URL
+  const refreshMs = props.refreshMs || REFRESH_MS
+  const className = props.className
+
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [data, setData] = useState<HealthPayload | null>(null)
@@ -113,7 +108,12 @@ export function Chat2ApiQuotaPanel({
   const byType = accounts.by_type || {}
 
   return (
-    <section className={cn('relative z-10 border-y border-border/40 bg-muted/10', className)}>
+    <section
+      className={cn(
+        'relative z-10 border-y border-border/40 bg-muted/10',
+        className
+      )}
+    >
       <div className='mx-auto max-w-6xl px-6 py-10 md:py-12'>
         <div className='mb-6 flex flex-wrap items-center justify-between gap-3'>
           <div className='flex items-center gap-3'>
@@ -127,16 +127,16 @@ export function Chat2ApiQuotaPanel({
             />
             <div>
               <h2 className='text-lg font-semibold md:text-xl'>
-                {t('生图号池实时额度')}
+                ChatGPT2API Pool
               </h2>
               <p className='text-muted-foreground text-xs md:text-sm'>
-                ChatGPT2API · {t('每 5 分钟自动刷新')}
+                Auto refresh every 5 minutes
               </p>
             </div>
           </div>
           <div className='flex items-center gap-2'>
             <span className='text-muted-foreground text-xs'>
-              {t('更新于')} {formatTime(updatedAt)}
+              Updated {formatTime(updatedAt)}
             </span>
             <Button
               variant='ghost'
@@ -146,65 +146,63 @@ export function Chat2ApiQuotaPanel({
               className='gap-1'
             >
               <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
-              {t('刷新')}
+              Refresh
             </Button>
           </div>
         </div>
 
         {loading && !data ? (
           <div className='text-muted-foreground py-10 text-center text-sm'>
-            {t('Loading...')}
+            Loading...
           </div>
         ) : error && !data ? (
           <div className='py-8 text-center'>
-            <p className='text-destructive text-sm'>
-              {t('读取号池失败')}: {error}
-            </p>
+            <p className='text-destructive text-sm'>Load failed: {error}</p>
             <Button className='mt-3' variant='outline' onClick={load}>
-              {t('重试')}
+              Retry
             </Button>
           </div>
         ) : (
           <>
             {error ? (
               <p className='text-amber-500 mb-3 text-xs'>
-                {t('最近一次刷新失败')}: {error}
+                Last refresh failed: {error}
               </p>
             ) : null}
 
             <div className='grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4'>
               <StatCard
-                label={t('号池状态')}
-                value={healthy ? t('正常') : t('异常')}
+                label='Status'
+                value={healthy ? 'OK' : 'Down'}
                 tone={healthy ? 'green' : 'red'}
               />
               <StatCard
-                label={t('可用账号')}
+                label='Active accounts'
                 value={accounts.active ?? '-'}
                 tone='blue'
               />
               <StatCard
-                label={t('剩余额度')}
+                label='Remaining quota'
                 value={accounts.total_quota ?? '-'}
                 tone='green'
               />
               <StatCard
-                label={t('无限额账号')}
+                label='Unlimited'
                 value={accounts.unlimited_quota_count ?? 0}
               />
               <StatCard
-                label={t('限流')}
+                label='Limited'
                 value={accounts.limited ?? 0}
                 tone={(accounts.limited || 0) > 0 ? 'yellow' : undefined}
               />
               <StatCard
-                label={t('异常')}
+                label='Abnormal'
                 value={accounts.abnormal ?? 0}
                 tone={(accounts.abnormal || 0) > 0 ? 'red' : undefined}
               />
-              <StatCard label={t('禁用')} value={accounts.disabled ?? 0} />
+              <StatCard label='Disabled' value={accounts.disabled ?? 0} />
               <StatCard
-                label={t('成功/失败')}
+                label='Success / Fail'
                 value={`${accounts.total_success ?? 0}/${accounts.total_fail ?? 0}`}
               />
             </div>
@@ -212,7 +210,7 @@ export function Chat2ApiQuotaPanel({
             {Object.keys(byType).length > 0 ? (
               <div className='mt-5'>
                 <p className='text-muted-foreground mb-2 text-xs'>
-                  {t('账号类型分布')}
+                  Account types
                 </p>
                 <div className='flex flex-wrap gap-2'>
                   {Object.entries(byType).map(([type, count]) => (
@@ -229,7 +227,7 @@ export function Chat2ApiQuotaPanel({
 
             <div className='text-muted-foreground mt-5 flex flex-wrap items-center justify-between gap-2 text-xs'>
               <span>
-                {t('当前账号')} {accounts.total ?? '-'} · {t('累计入库')}{' '}
+                Current {accounts.total ?? '-'} · Total in pool{' '}
                 {accounts.cumulative_total ?? '-'} · v{data?.version || '-'}
               </span>
               <span className='font-mono'>/health?format=json</span>
