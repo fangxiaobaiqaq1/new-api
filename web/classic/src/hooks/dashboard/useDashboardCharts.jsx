@@ -37,6 +37,19 @@ import {
   processUserData,
 } from '../../helpers/dashboard';
 
+// VChart must init browser canvas env BEFORE first chart render.
+// Putting this only in useEffect races with React 19 first paint and
+// throws: Cannot read properties of undefined (reading 'createCanvas').
+if (typeof window !== 'undefined') {
+  try {
+    initVChartSemiTheme({
+      isWatchingThemeSwitch: true,
+    });
+  } catch (e) {
+    // ignore duplicate init
+  }
+}
+
 const USER_COLORS = [
   '#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6',
   '#ec4899', '#06b6d4', '#f97316', '#6366f1', '#14b8a6',
@@ -607,11 +620,15 @@ export const useDashboardCharts = (
     [dataExportDefaultTime, t],
   );
 
-  // ========== 初始化图表主题 ==========
+  // Theme already initialized at module load; keep effect as no-op safety.
   useEffect(() => {
-    initVChartSemiTheme({
-      isWatchingThemeSwitch: true,
-    });
+    try {
+      initVChartSemiTheme({
+        isWatchingThemeSwitch: true,
+      });
+    } catch (e) {
+      // already initialized
+    }
   }, []);
 
   return {

@@ -23,5 +23,10 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "sse.js": "^2.8.0"
+  },
+  "overrides": {
+    "@visactor/vchart": "1.8.11",
+    "@visactor/react-vchart": "1.8.11",
+    "@visactor/vchart-semi-theme": "1.8.8"
   }
 }
