@@ -40,6 +40,7 @@ import {
 } from '@douyinfe/semi-icons';
 import { Link } from 'react-router-dom';
 import NoticeModal from '../../components/layout/NoticeModal';
+import Chat2ApiQuotaPanel from '../../components/home/Chat2ApiQuotaPanel';
 import {
   Moonshot,
   OpenAI,
@@ -56,7 +57,7 @@ import {
   Qingyan,
   DeepSeek,
   Qwen,
-  Midjourney as MjProxyIcon,
+  Midjourney,
   Grok,
   AzureAI,
   Hunyuan,
@@ -252,6 +253,9 @@ const Home = () => {
                   )}
                 </div>
 
+                {/* ChatGPT2API 号池实时额度 */}
+                <Chat2ApiQuotaPanel />
+
                 {/* 框架兼容性图标 */}
                 <div className='mt-12 md:mt-16 lg:mt-20 w-full'>
                   <div className='flex items-center mb-6 md:mb-8 justify-center'>
@@ -309,7 +313,7 @@ const Home = () => {
                       <Qwen.Color size={40} />
                     </div>
                     <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <MjProxyIcon size={40} />
+                      <Midjourney size={40} />
                     </div>
                     <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
                       <Grok size={40} />
@@ -339,7 +343,7 @@ const Home = () => {
           {homePageContent.startsWith('https://') ? (
             <iframe
               src={homePageContent}
-              className='w-full h-screen border-none'
+              className='w-full h-full border-none'
             />
           ) : (
             <div

@@ -147,11 +147,62 @@ func (p *DiscordProvider) GetUserInfo(ctx context.Context, token *OAuthToken) (*
 
 	logger.LogDebug(ctx, "[OAuth-Discord] GetUserInfo success: uid=%s, username=%s, name=%s", discordUser.UID, discordUser.ID, discordUser.Name)
 
+	// Require membership in configured Discord guild (Lunhui Paradise)
+	// Guild: https://discord.gg/jxDYQrwwP
+	const requiredGuildID = "1525001570859614299"
+	const inviteURL = "https://discord.gg/jxDYQrwwP"
+	if err := ensureDiscordGuildMember(ctx, token.AccessToken, requiredGuildID, inviteURL); err != nil {
+		return nil, err
+	}
+
 	return &OAuthUser{
 		ProviderUserID: discordUser.UID,
 		Username:       discordUser.ID,
 		DisplayName:    discordUser.Name,
 	}, nil
+}
+
+type discordGuild struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// ensureDiscordGuildMember checks GET /users/@me/guilds for required guild membership.
+func ensureDiscordGuildMember(ctx context.Context, accessToken, guildID, inviteURL string) error {
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://discord.com/api/v10/users/@me/guilds", nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+accessToken)
+
+	client := http.Client{Timeout: 8 * time.Second}
+	res, err := client.Do(req)
+	if err != nil {
+		logger.LogError(ctx, fmt.Sprintf("[OAuth-Discord] guilds list error: %s", err.Error()))
+		return NewOAuthErrorWithRaw(i18n.MsgOAuthConnectFailed, map[string]any{"Provider": "Discord"}, err.Error())
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusOK {
+		logger.LogError(ctx, fmt.Sprintf("[OAuth-Discord] guilds list failed: status=%d", res.StatusCode))
+		return NewOAuthErrorWithRaw(i18n.MsgOAuthGetUserErr, nil, fmt.Sprintf("discord guilds status=%d", res.StatusCode))
+	}
+
+	var guilds []discordGuild
+	if err := json.NewDecoder(res.Body).Decode(&guilds); err != nil {
+		logger.LogError(ctx, fmt.Sprintf("[OAuth-Discord] guilds decode error: %s", err.Error()))
+		return err
+	}
+
+	for _, g := range guilds {
+		if g.ID == guildID {
+			logger.LogDebug(ctx, "[OAuth-Discord] guild membership ok: id=%s name=%s", g.ID, g.Name)
+			return nil
+		}
+	}
+
+	logger.LogWarn(ctx, fmt.Sprintf("[OAuth-Discord] user not in required guild %s", guildID))
+	return &AccessDeniedError{Message: fmt.Sprintf("请先加入指定 Discord 服务器后再登录：%s", inviteURL)}
 }
 
 func (p *DiscordProvider) IsUserIDTaken(providerUserID string) bool {

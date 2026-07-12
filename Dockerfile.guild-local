@@ -1,0 +1,44 @@
+# Local build using already-pulled base images (node:24-alpine + golang:1.25-alpine)
+# Avoids pulling bun/golang:1.26 over slow network.
+FROM node:24-alpine AS fe-default
+WORKDIR /build/web
+COPY web/package.json web/bun.lock ./
+COPY web/default/package.json ./default/package.json
+COPY web/classic/package.json ./classic/package.json
+# bun lockfile works with npm if we use bun; fallback: enable corepack and use npm install from package-lock if any
+RUN npm install -g bun@1.3.14
+RUN bun install --frozen-lockfile
+COPY ./web/default ./default
+COPY ./VERSION /build/VERSION
+RUN cd default && DISABLE_ESLINT_PLUGIN=true VITE_REACT_APP_VERSION=$(cat /build/VERSION) bun run build
+
+FROM node:24-alpine AS fe-classic
+WORKDIR /build/web
+COPY web/package.json web/bun.lock ./
+COPY web/default/package.json ./default/package.json
+COPY web/classic/package.json ./classic/package.json
+RUN npm install -g bun@1.3.14
+RUN bun install --frozen-lockfile
+# pin date-fns 2.x for classic date-fns-tz
+RUN bun add date-fns@2.30.0 --cwd /build/web || true
+COPY ./web/classic ./classic
+COPY ./VERSION /build/VERSION
+RUN cd classic && VITE_REACT_APP_VERSION=$(cat /build/VERSION) bun run build
+
+FROM golang:1.25-alpine AS gobuild
+ENV GO111MODULE=on CGO_ENABLED=0 GOOS=linux GOARCH=amd64
+WORKDIR /build
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+COPY --from=fe-default /build/web/default/dist ./web/default/dist
+COPY --from=fe-classic /build/web/classic/dist ./web/classic/dist
+RUN test -f web/classic/dist/index.html && test -f web/default/dist/index.html
+RUN go build -ldflags "-s -w -X 'github.com/QuantumNous/new-api/common.Version=$(cat VERSION)-guild'" -o new-api
+
+FROM alpine:3.20
+RUN apk add --no-cache ca-certificates tzdata wget
+COPY --from=gobuild /build/new-api /new-api
+EXPOSE 3000
+WORKDIR /data
+ENTRYPOINT ["/new-api"]
