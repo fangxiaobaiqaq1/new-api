@@ -415,6 +415,61 @@ const EditUserModal = (props) => {
                   </Card>
                 )}
 
+                {/* Discord 授权信息（登录授权后写入） */}
+                {userId && values?.discord_id && (
+                  <Card className='!rounded-2xl shadow-sm border-0'>
+                    <div className='flex items-center mb-3'>
+                      <Avatar
+                        size='small'
+                        color='indigo'
+                        className='mr-2 shadow-md'
+                      >
+                        <IconLink size={16} />
+                      </Avatar>
+                      <div>
+                        <Text className='text-lg font-medium'>
+                          {t('Discord 授权信息')}
+                        </Text>
+                        <div className='text-xs text-gray-600'>
+                          {t('用户通过 Discord OAuth 登录后写入的授权标识')}
+                        </div>
+                      </div>
+                    </div>
+                    <div className='space-y-2 text-sm'>
+                      <div className='flex flex-wrap gap-2 items-center'>
+                        <Tag color='indigo' shape='circle'>
+                          Discord ID
+                        </Tag>
+                        <Text copyable={{ content: values.discord_id }}>
+                          {values.discord_id}
+                        </Text>
+                      </div>
+                      <div className='flex flex-wrap gap-2 items-center'>
+                        <Tag color='white' shape='circle'>
+                          {t('用户名')}
+                        </Tag>
+                        <Text>{values.username || '-'}</Text>
+                      </div>
+                      <div className='flex flex-wrap gap-2 items-center'>
+                        <Tag color='white' shape='circle'>
+                          {t('显示名称')}
+                        </Tag>
+                        <Text>{values.display_name || '-'}</Text>
+                      </div>
+                      <div>
+                        <a
+                          href={`https://discord.com/users/${values.discord_id}`}
+                          target='_blank'
+                          rel='noreferrer'
+                          className='text-blue-500 hover:underline text-sm'
+                        >
+                          {t('打开 Discord 用户主页')}
+                        </a>
+                      </div>
+                    </div>
+                  </Card>
+                )}
+
                 {/* 绑定信息入口 */}
                 {userId && (
                   <Card className='!rounded-2xl shadow-sm border-0'>

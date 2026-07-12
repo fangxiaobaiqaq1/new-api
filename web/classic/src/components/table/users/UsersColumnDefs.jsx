@@ -178,6 +178,54 @@ const renderQuotaUsage = (text, record, t) => {
 };
 
 /**
+ * Render Discord OAuth authorization info
+ */
+const renderDiscordAuth = (text, record, t) => {
+  const discordId = record.discord_id;
+  if (!discordId) {
+    return (
+      <Tag color='grey' shape='circle' className='!text-xs'>
+        {t('未绑定')}
+      </Tag>
+    );
+  }
+  const display = record.display_name || record.username || '-';
+  const shortId =
+    discordId.length > 12
+      ? `${discordId.slice(0, 6)}…${discordId.slice(-4)}`
+      : discordId;
+  return (
+    <div className='flex flex-col gap-1 min-w-0'>
+      <Typography.Text
+        ellipsis={{ showTooltip: true }}
+        className='!text-sm !font-medium'
+      >
+        {display}
+      </Typography.Text>
+      <Space spacing={4} wrap>
+        <Typography.Text
+          type='tertiary'
+          size='small'
+          copyable={{ content: discordId }}
+          className='!font-mono'
+        >
+          {shortId}
+        </Typography.Text>
+        <a
+          href={`https://discord.com/users/${discordId}`}
+          target='_blank'
+          rel='noreferrer'
+          className='text-xs text-blue-500 hover:underline'
+          onClick={(e) => e.stopPropagation()}
+        >
+          Discord
+        </a>
+      </Space>
+    </div>
+  );
+};
+
+/**
  * Render invite information
  */
 const renderInviteInfo = (text, record, t) => {
@@ -326,6 +374,12 @@ export const getUsersColumns = ({
       title: t('用户名'),
       dataIndex: 'username',
       render: (text, record) => renderUsername(text, record),
+    },
+    {
+      title: t('Discord 授权'),
+      dataIndex: 'discord_id',
+      width: 200,
+      render: (text, record) => renderDiscordAuth(text, record, t),
     },
     {
       title: t('状态'),

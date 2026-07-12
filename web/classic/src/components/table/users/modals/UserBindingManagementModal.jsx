@@ -396,6 +396,26 @@ const UserBindingManagementModal = ({
                           <div className='text-sm text-gray-500 truncate'>
                             {statusText}
                           </div>
+                          {isBound && item.key === 'discord' ? (
+                            <div className='mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500'>
+                              <Text
+                                type='tertiary'
+                                size='small'
+                                copyable={{ content: item.value }}
+                                className='!font-mono'
+                              >
+                                {item.value}
+                              </Text>
+                              <a
+                                href={`https://discord.com/users/${item.value}`}
+                                target='_blank'
+                                rel='noreferrer'
+                                className='text-blue-500 hover:underline'
+                              >
+                                Discord
+                              </a>
+                            </div>
+                          ) : null}
                         </div>
                       </div>
                       <Button
